@@ -1,0 +1,18 @@
+{
+  "name": "apex-jump-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor native iOS wrapper for APEX — Vertical Jump Lab",
+  "scripts": {
+    "cap:add:ios": "npx cap add ios",
+    "cap:sync": "npx cap sync ios",
+    "cap:open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}

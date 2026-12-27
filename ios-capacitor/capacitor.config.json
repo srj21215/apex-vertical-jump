@@ -1,0 +1,14 @@
+{
+  "appId": "com.apexjump.lab",
+  "appName": "APEX Jump",
+  "webDir": "..",
+  "backgroundColor": "#f5f4f0",
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false,
+    "scrollEnabled": true
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

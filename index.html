@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f4f0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="APEX Jump" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+    <title>APEX — AI Vertical Jump Lab</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141517'/%3E%3Cpath d='M6 25h20' stroke='%23faf9f6' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M16 20V7m0 0l-6 6m6-6l6 6' stroke='%23d9481f' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+    <meta
+      name="description"
+      content="Upload any jump video to automatically detect takeoff and landing with on-device AI pose tracking and calculate vertical jump height from airtime physics."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <button id="brand-home-btn" class="brand" type="button" aria-label="Return to upload view">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M2 13.5H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              <path d="M8 10.5V2.5M8 2.5L4.5 6M8 2.5L11.5 6" stroke="#d9481f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">APEX</span>
+            <span class="brand-sub">Vertical Jump Lab</span>
+          </span>
+        </button>
+
+        <div class="header-actions">
+          <div id="ai-status-pill" class="status-indicator" data-state="idle" title="On-device MediaPipe Pose engine status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="ai-status-text" class="status-label-text">AI Pose · On-device</span>
+          </div>
+
+          <div class="segmented" role="group" aria-label="Display units">
+            <button id="unit-in-btn" class="segmented-btn" type="button" aria-pressed="true">in</button>
+            <button id="unit-cm-btn" class="segmented-btn" type="button" aria-pressed="false">cm</button>
+          </div>
+
+          <button id="open-history-btn" class="btn btn-secondary btn-sm" type="button">
+            <span>History</span>
+            <span id="history-count-badge" class="count-badge">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div id="ios-install-banner" class="ios-install-banner" hidden role="note" aria-label="Install APEX on iPhone">
+        <div class="ios-install-copy">
+          <img src="./assets/icons/apple-touch-icon.png" alt="" class="ios-install-icon" width="28" height="28" />
+          <span>
+            <strong>Install on iPhone:</strong> tap
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-label="Share" style="vertical-align: -2px; margin: 0 2px;">
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+              <polyline points="16 6 12 2 8 6" />
+              <line x1="12" y1="2" x2="12" y2="15" />
+            </svg>
+            <strong>Share</strong> then <strong>Add to Home Screen</strong>.
+          </span>
+        </div>
+        <button id="ios-install-dismiss" class="btn btn-ghost btn-sm" type="button" aria-label="Dismiss install tip">Got it</button>
+      </div>
+
+      <!-- ==================== LANDING / UPLOAD VIEW ==================== -->
+      <section id="upload-view" aria-labelledby="hero-heading">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <h1 id="hero-heading">Measure vertical jump height from any video.</h1>
+            <p class="hero-lead">
+              Upload a clip or open the <strong>Live Camera</strong>. On-device AI tracks your heels
+              and toes in real time to pinpoint takeoff and landing, then computes vertical jump height
+              via airtime physics <span class="formula-inline">h = ⅛ g t²</span>.
+            </p>
+
+            <div id="dropzone" class="dropzone" role="region" aria-label="Upload jump video or launch live camera">
+              <div class="dropzone-top">
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="dropzone-title">Drop your jump video here</p>
+                  <p class="dropzone-hint">MP4, MOV, or WebM · or record live with instant height readout</p>
+                </div>
+              </div>
+
+              <div class="dropzone-actions">
+                <label for="video-file-input" id="browse-video-btn" class="btn btn-primary" role="button" tabindex="0">
+                  Select Video
+                </label>
+                <button id="open-live-btn" class="btn btn-dark" type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M23 7l-7 5 7 5V7z" />
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                  </svg>
+                  <span>Live Camera</span>
+                </button>
+                <button id="try-sample-btn" class="btn btn-secondary" type="button">
+                  Try Sample Jump
+                </button>
+                <input
+                  id="video-file-input"
+                  class="sr-only"
+                  type="file"
+                  accept="video/*,.mov,.mp4,.m4v,.webm"
+                />
+              </div>
+            </div>
+
+            <p class="privacy-note">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span>Runs locally in your browser. Your video never leaves your device.</span>
+            </p>
+          </div>
+
+          <div class="hero-visual">
+            <img
+              src="./assets/hero-jump.jpg"
+              alt="Athlete suspended at peak vertical jump height in a minimalist sports science studio"
+            />
+            <svg class="hero-annotations" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <!-- Ground reference dashed line -->
+              <line x1="200" y1="560" x2="640" y2="560" stroke="#1b6b7a" stroke-width="2" stroke-dasharray="7 6" opacity="0.85" />
+              <!-- Vertical height caliper -->
+              <line x1="560" y1="560" x2="560" y2="520" stroke="#d9481f" stroke-width="2.5" />
+              <line x1="548" y1="560" x2="572" y2="560" stroke="#d9481f" stroke-width="2.5" />
+              <line x1="548" y1="520" x2="572" y2="520" stroke="#d9481f" stroke-width="2.5" />
+              <!-- Foot contact dot aligned to lower shoe sole -->
+              <circle cx="384" cy="520" r="5" fill="#d9481f" stroke="#fff" stroke-width="2" />
+              <!-- Label -->
+              <rect x="582" y="526" width="108" height="28" rx="6" fill="rgba(255,255,255,0.94)" stroke="rgba(20,21,23,0.08)" />
+              <text x="636" y="544" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#141517">h = ⅛ g t²</text>
+            </svg>
+            <div class="hero-readout-chip">
+              <div>
+                <span class="hero-readout-label">Example Jump</span>
+                <span id="hero-example-val" class="hero-readout-val tabular">22.3 in</span>
+              </div>
+              <div class="hero-readout-divider"></div>
+              <div>
+                <span class="hero-readout-label">Air Time</span>
+                <span class="hero-readout-val mono">0.680 s</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tips-strip" aria-label="Recording recommendations">
+          <div class="tip-item">
+            <span class="tip-num">01</span>
+            <h2 class="tip-title">Full body in frame</h2>
+            <p class="tip-desc">Capture head to toe with margin above your peak so heel and toe landmarks stay crisp throughout flight.</p>
+          </div>
+          <div class="tip-item">
+            <span class="tip-num">02</span>
+            <h2 class="tip-title">Use 60–240 fps slow-mo</h2>
+            <p class="tip-desc">Higher frame rates cut ±1 frame timing error from ~3 cm at 30 fps down to under 1 cm at 120 fps.</p>
+          </div>
+          <div class="tip-item">
+            <span class="tip-num">03</span>
+            <h2 class="tip-title">Land with straight legs</h2>
+            <p class="tip-desc">Tucking your knees before touchdown artificially extends airtime. Land symmetrically on the balls of your feet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ACTIVE ANALYZER VIEW ==================== -->
+      <section id="analyzer-view" hidden aria-label="Jump video analyzer">
+        <div class="analyzer-topbar">
+          <div class="clip-meta">
+            <h1 id="clip-filename" class="clip-name">Sample Jump</h1>
+            <span id="source-badge" class="source-tag" data-source="sample">Sample Demo (Synthetic)</span>
+          </div>
+
+          <div class="analyzer-top-actions">
+            <button id="toggle-skeleton-btn" class="btn btn-secondary btn-sm" type="button" aria-pressed="true">
+              Skeleton Overlay
+            </button>
+            <button id="reanalyze-btn" class="btn btn-dark btn-sm" type="button">
+              Analyze with AI
+            </button>
+            <button id="load-new-btn" class="btn btn-ghost btn-sm" type="button">
+              New Video
+            </button>
+          </div>
+        </div>
+
+        <div class="workspace-grid">
+          <!-- Left: Video Stage + Transport + Elevation Timeline -->
+          <div class="stage-card">
+            <div id="viewport" class="viewport">
+              <video id="video-el" playsinline webkit-playsinline muted preload="auto"></video>
+              <canvas id="sample-canvas" class="stage-canvas" hidden></canvas>
+              <canvas id="overlay-canvas" class="overlay-canvas"></canvas>
+
+              <div id="phase-badge" class="phase-badge" data-phase="grounded">Grounded</div>
+              <div id="time-chip" class="time-chip">0.000 s · F0</div>
+
+              <div id="analysis-overlay" class="analysis-overlay" hidden>
+                <p id="analysis-title" class="analysis-title">Loading AI pose model…</p>
+                <p id="analysis-sub" class="analysis-sub">0%</p>
+                <div class="progress-track">
+                  <div id="analysis-progress-fill" class="progress-fill"></div>
+                </div>
+                <button id="cancel-analysis-btn" class="btn btn-secondary btn-sm" type="button">
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            <div class="transport-bar">
+              <div class="transport-group">
+                <button id="prev-frame-btn" class="btn btn-secondary btn-icon" type="button" title="Previous frame (Left Arrow)" aria-label="Previous frame">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <button id="play-pause-btn" class="btn btn-dark btn-sm" type="button" style="min-width: 78px;">
+                  Play
+                </button>
+                <button id="next-frame-btn" class="btn btn-secondary btn-icon" type="button" title="Next frame (Right Arrow)" aria-label="Next frame">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+                <select id="playback-rate-select" class="speed-select" aria-label="Preview playback speed">
+                  <option value="0.1">0.1× slow</option>
+                  <option value="0.25" selected>0.25× slow</option>
+                  <option value="0.5">0.5× slow</option>
+                  <option value="1">1× speed</option>
+                </select>
+              </div>
+
+              <div class="transport-group">
+                <button id="set-takeoff-btn" class="marker-btn" data-marker="takeoff" type="button" title="Mark current frame as takeoff ([)">
+                  <span>Set Takeoff</span>
+                  <span class="kbd">[</span>
+                </button>
+                <button id="set-landing-btn" class="marker-btn" data-marker="landing" type="button" title="Mark current frame as landing (])">
+                  <span>Set Landing</span>
+                  <span class="kbd">]</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="timeline-section">
+              <div class="timeline-header">
+                <h2 class="timeline-title">Foot Elevation Above Ground</h2>
+                <div class="timeline-legend">
+                  <span class="legend-item">
+                    <span class="legend-swatch" style="background: #d9481f;"></span>
+                    Takeoff
+                  </span>
+                  <span class="legend-item">
+                    <span class="legend-swatch" style="background: #1b6b7a;"></span>
+                    Landing
+                  </span>
+                </div>
+              </div>
+              <div class="timeline-wrap">
+                <canvas id="timeline-canvas" aria-label="Interactive foot elevation chart"></canvas>
+              </div>
+              <p class="timeline-hint">
+                <span>Drag the orange or teal handle to fine-tune takeoff and landing frames.</span>
+                <span class="mono">Keys: Space · ←/→ · [ / ]</span>
+              </p>
+            </div>
+
+            <div id="jumps-picker" class="jumps-picker" hidden>
+              <span class="jumps-picker-label">Detected Jumps</span>
+              <div id="jumps-picker-list" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+            </div>
+          </div>
+
+          <!-- Right: Readouts, Capture Settings & Physics Derivation -->
+          <div class="results-stack">
+            <div class="panel-card">
+              <div class="readout-label">
+                <span class="eyebrow">Vertical Jump Height</span>
+                <span id="margin-pill" class="margin-pill">±0.0 in</span>
+              </div>
+
+              <div class="hero-metric">
+                <span id="height-primary-val" class="hero-metric-value">—</span>
+                <span id="height-primary-unit" class="hero-metric-unit">in</span>
+              </div>
+              <p id="height-secondary-val" class="hero-metric-alt">0.0 cm · 0.00 m</p>
+
+              <div class="telemetry-row">
+                <div class="telemetry-cell">
+                  <span class="telemetry-k">Air Time</span>
+                  <span id="airtime-val" class="telemetry-v">—</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="telemetry-k">Takeoff v₀</span>
+                  <span id="velocity-val" class="telemetry-v">—</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="telemetry-k">Apex Time</span>
+                  <span id="apex-val" class="telemetry-v">—</span>
+                </div>
+              </div>
+
+              <div class="marker-times">
+                <div class="marker-time-box">
+                  <span class="marker-time-k">
+                    <span class="legend-swatch" style="background: #d9481f;"></span>
+                    Takeoff
+                  </span>
+                  <div id="takeoff-time-val" class="marker-time-v">—</div>
+                </div>
+                <div class="marker-time-box">
+                  <span class="marker-time-k">
+                    <span class="legend-swatch" style="background: #1b6b7a;"></span>
+                    Landing
+                  </span>
+                  <div id="landing-time-val" class="marker-time-v">—</div>
+                </div>
+              </div>
+
+              <div id="quality-warning" class="callout-warn" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px;">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                <span id="quality-warning-text"></span>
+              </div>
+
+              <div class="benchmark">
+                <div class="benchmark-head">
+                  <span class="benchmark-label">Reference Scale (Standing CMJ)</span>
+                  <span id="benchmark-tier" class="benchmark-tier">—</span>
+                </div>
+                <div class="benchmark-bar">
+                  <div id="benchmark-fill" class="benchmark-fill" style="width: 0%;"></div>
+                </div>
+                <div id="benchmark-ticks" class="benchmark-ticks">
+                  <span>12 in</span>
+                  <span>20 in</span>
+                  <span>28 in</span>
+                  <span>36+ in</span>
+                </div>
+              </div>
+
+              <div class="panel-actions">
+                <button id="save-jump-btn" class="btn btn-primary" type="button">
+                  Save to Session Log
+                </button>
+                <button id="copy-summary-btn" class="btn btn-secondary" type="button" title="Copy measurement summary">
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="eyebrow">Timing &amp; AI Settings</span>
+              <div class="setting-grid">
+                <div class="field">
+                  <label for="slowmo-select">Recording Speed</label>
+                  <select id="slowmo-select">
+                    <option value="1">1× Normal speed</option>
+                    <option value="2">2× Slow-mo (60→30)</option>
+                    <option value="4">4× Slow-mo (120→30)</option>
+                    <option value="8">8× Slow-mo (240→30)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="capture-fps-input">Capture FPS</label>
+                  <input id="capture-fps-input" type="number" min="15" max="480" step="1" value="60" />
+                </div>
+                <div class="field">
+                  <label for="model-variant-select">Pose Model</label>
+                  <select id="model-variant-select">
+                    <option value="lite">Lite (Fast · 5.7 MB)</option>
+                    <option value="full">Full (Precise · 9.4 MB)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="jump-label-input">Attempt Label</label>
+                  <input id="jump-label-input" type="text" placeholder="e.g. Attempt #1" maxlength="40" />
+                </div>
+              </div>
+              <p class="field-note">
+                Slow-mo phone clips often save 120 or 240 fps footage as 30 fps playback. Set
+                <strong>Recording Speed</strong> so airtime converts to true real-world seconds.
+              </p>
+            </div>
+
+            <div class="panel-card">
+              <details class="physics-details" open>
+                <summary>
+                  <span>Physics Calculation Breakdown</span>
+                  <svg class="physics-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </summary>
+                <div class="physics-body">
+                  <div id="eq-height-block" class="eq-block"></div>
+                  <div id="eq-velocity-block" class="eq-block"></div>
+                  <div>
+                    <div class="eq-caption" style="margin-bottom: 6px;">Frame-Timing Sensitivity</div>
+                    <table class="sensitivity-table">
+                      <thead>
+                        <tr>
+                          <th>Offset</th>
+                          <th>Air Time</th>
+                          <th>Height</th>
+                        </tr>
+                      </thead>
+                      <tbody id="sensitivity-tbody"></tbody>
+                    </table>
+                  </div>
+                  <p class="caveat-text">
+                    Using <code>g = 9.80665 m/s²</code> (standard Earth gravity). Airtime assumes
+                    your center of mass leaves and returns at the same height; bending your knees
+                    mid-air prior to touchdown adds false airtime.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== LIVE CAMERA FEED VIEW ==================== -->
+      <section id="live-view" hidden aria-label="Live camera jump tracker">
+        <div class="analyzer-topbar">
+          <div class="clip-meta">
+            <h1 class="clip-name">Live Camera Tracker</h1>
+            <span id="live-status-badge" class="source-tag" data-source="ai">Starting…</span>
+          </div>
+
+          <div class="analyzer-top-actions">
+            <button id="live-toggle-skeleton-btn" class="btn btn-secondary btn-sm" type="button" aria-pressed="true">
+              Skeleton
+            </button>
+            <button id="live-flip-btn" class="btn btn-secondary btn-sm" type="button">
+              Flip Camera
+            </button>
+            <button id="live-exit-btn" class="btn btn-ghost btn-sm" type="button">
+              Exit Live
+            </button>
+          </div>
+        </div>
+
+        <div class="workspace-grid">
+          <!-- Left: Live Camera Feed + Instant On-Screen Height Banner + Controls -->
+          <div class="stage-card">
+            <div id="live-viewport" class="viewport live-viewport">
+              <video id="live-video" playsinline webkit-playsinline muted autoplay></video>
+              <canvas id="live-overlay" class="overlay-canvas"></canvas>
+
+              <div id="live-phase-badge" class="phase-badge" data-phase="grounded">Searching</div>
+
+              <div class="live-top-right">
+                <div id="live-rec-pill" class="live-rec-pill" hidden>
+                  <span class="live-rec-dot" aria-hidden="true"></span>
+                  <span id="live-rec-timer">REC 0:00</span>
+                </div>
+                <div id="live-fps-chip" class="time-chip live-fps-chip">— fps</div>
+              </div>
+
+              <!-- Instant on-screen gym-readable jump height banner -->
+              <div id="live-result-banner" class="live-result-banner" hidden aria-live="polite">
+                <span class="live-result-k">LAST JUMP</span>
+                <div class="live-result-row">
+                  <span id="live-banner-val" class="live-result-val">22.3</span>
+                  <span id="live-banner-unit" class="live-result-unit">in</span>
+                </div>
+                <span id="live-banner-meta" class="live-result-meta">0.680 s · 56.7 cm</span>
+              </div>
+
+              <!-- Bottom calibration progress indicator -->
+              <div id="live-calib-bar" class="live-calib-bar" hidden>
+                <span id="live-calib-text">Hold still — calibrating floor…</span>
+                <div class="live-calib-track">
+                  <div id="live-calib-fill" class="live-calib-fill"></div>
+                </div>
+              </div>
+
+              <!-- Camera error / permission fallback -->
+              <div id="live-error-overlay" class="analysis-overlay" hidden>
+                <p id="live-error-title" class="analysis-title">Camera unavailable</p>
+                <p id="live-error-msg" class="analysis-sub" style="font-family: var(--font-sans); max-width: 34ch; line-height: 1.45;"></p>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px;">
+                  <button id="live-retry-btn" class="btn btn-primary btn-sm" type="button">Try Again</button>
+                  <button id="live-fallback-upload-btn" class="btn btn-secondary btn-sm" type="button">Upload Video Instead</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="transport-bar live-controls-bar">
+              <div class="transport-group">
+                <button id="live-record-btn" class="btn btn-primary btn-sm" type="button">
+                  <span id="live-record-dot" class="live-btn-dot" aria-hidden="true"></span>
+                  <span id="live-record-label">Start Recording</span>
+                </button>
+                <button id="live-recalibrate-btn" class="btn btn-secondary btn-sm" type="button">
+                  Recalibrate
+                </button>
+              </div>
+
+              <div class="transport-group">
+                <button id="live-sound-btn" class="btn btn-ghost btn-sm" type="button" aria-pressed="false">
+                  Sound: Off
+                </button>
+                <button id="live-autosave-btn" class="btn btn-secondary btn-sm" type="button" aria-pressed="true">
+                  Auto-Save: On
+                </button>
+              </div>
+            </div>
+
+            <div id="live-clip-bar" class="live-clip-bar" hidden>
+              <span id="live-clip-info" class="live-clip-info">Recorded clip ready</span>
+              <div class="transport-group" style="width: auto;">
+                <button id="live-analyze-clip-btn" class="btn btn-dark btn-sm" type="button">
+                  Refine Frame-by-Frame
+                </button>
+                <button id="live-download-clip-btn" class="btn btn-secondary btn-sm" type="button">
+                  Download
+                </button>
+              </div>
+            </div>
+
+            <div class="timeline-section">
+              <div class="timeline-header">
+                <h2 class="timeline-title">Live Foot Elevation (Last 4 s)</h2>
+                <span id="live-hint-text" class="timeline-legend">Step back so head to shoes fit in frame</span>
+              </div>
+              <div class="live-sparkline-wrap">
+                <canvas id="live-sparkline-canvas" aria-label="Real-time foot elevation graph"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Last Jump + Session Stats + Recent Jumps -->
+          <div class="results-stack">
+            <div class="panel-card">
+              <div class="readout-label">
+                <span class="eyebrow">Latest Live Jump</span>
+                <span id="live-margin-pill" class="margin-pill">—</span>
+              </div>
+
+              <div class="hero-metric">
+                <span id="live-height-val" class="hero-metric-value">—</span>
+                <span id="live-height-unit" class="hero-metric-unit">in</span>
+              </div>
+              <p id="live-height-alt" class="hero-metric-alt">Stand still to calibrate, then jump</p>
+
+              <div class="telemetry-row">
+                <div class="telemetry-cell">
+                  <span class="telemetry-k">Air Time</span>
+                  <span id="live-airtime-val" class="telemetry-v">—</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="telemetry-k">Takeoff v₀</span>
+                  <span id="live-velocity-val" class="telemetry-v">—</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="telemetry-k">Apex Time</span>
+                  <span id="live-apex-val" class="telemetry-v">—</span>
+                </div>
+              </div>
+
+              <div class="telemetry-row" style="border-top: 0;">
+                <div class="telemetry-cell">
+                  <span class="telemetry-k">Session Best</span>
+                  <span id="live-best-val" class="telemetry-v">—</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="telemetry-k">Average</span>
+                  <span id="live-avg-val" class="telemetry-v">—</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="telemetry-k">Jumps</span>
+                  <span id="live-count-val" class="telemetry-v">0</span>
+                </div>
+              </div>
+
+              <div class="field" style="margin-top: 14px;">
+                <label for="live-model-select">Live Pose Model</label>
+                <select id="live-model-select">
+                  <option value="lite" selected>Lite (Fastest · Recommended for live)</option>
+                  <option value="full">Full (Higher precision · Slower)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="readout-label" style="margin-bottom: 10px;">
+                <span class="eyebrow">Recent Live Jumps</span>
+                <button id="live-open-history-btn" class="btn btn-ghost btn-sm" type="button" style="height: 26px; font-size: 11.5px;">Full Log</button>
+              </div>
+              <div id="live-recent-list" class="live-recent-list">
+                <p class="live-recent-empty">Your completed jumps will appear here automatically.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SESSION HISTORY DRAWER ==================== -->
+    <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+    <aside id="history-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
+      <div class="drawer-header">
+        <h2 id="drawer-title" class="drawer-title">Session Log</h2>
+        <button id="close-history-btn" class="btn btn-ghost btn-icon" type="button" aria-label="Close session log">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="drawer-stats">
+        <div class="telemetry-cell">
+          <span class="telemetry-k">Best</span>
+          <span id="stat-best" class="telemetry-v">—</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-k">Average</span>
+          <span id="stat-avg" class="telemetry-v">—</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-k">Attempts</span>
+          <span id="stat-count" class="telemetry-v">0</span>
+        </div>
+      </div>
+      <div id="history-list" class="drawer-list">
+        <p class="history-empty">No jumps saved yet. Analyze a clip and click Save to Session Log.</p>
+      </div>
+      <div class="drawer-footer">
+        <button id="clear-history-btn" class="btn btn-ghost btn-sm" type="button">Clear All</button>
+        <button id="export-csv-btn" class="btn btn-dark btn-sm" type="button">Export CSV</button>
+      </div>
+    </aside>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <footer class="site-footer">
+      <span>APEX Vertical Jump Lab · Powered by MediaPipe Pose Landmarker (local WASM/WebGL)</span>
+      <span>Physics: h = ⅛ g t² · v₀ = ½ g t · g = 9.80665 m/s²</span>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
